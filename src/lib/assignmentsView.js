@@ -14,9 +14,6 @@ export function dueInfo(dueAt, now = Date.now()) {
 
 export const STATUS_LABEL = { done: 'أنجز', late: 'أنجز متأخراً', pending: 'لم ينجز', overdue: 'فاته الموعد' };
 
-// الواجبات المعلّقة للطالب (غير المنجزة) مرتبة بالأقرب موعداً
-export const pendingOf = (list) => (list || []).filter((a) => !a.done).sort((x, y) => new Date(x.dueAt) - new Date(y.dueAt));
-
 // معرّفات من لم ينجز (للتذكير)
 export const unfinishedIds = (students) => (students || []).filter((s) => s.status === 'pending' || s.status === 'overdue').map((s) => s.id);
 

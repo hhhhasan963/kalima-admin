@@ -1,10 +1,8 @@
 import { unregisterPush } from '../lib/notify.js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authStorageKey, startedAsRecovery, supabase } from '../lib/supabase.js';
-import { PREVIEW_OWNER } from '../lib/sandbox.js';
 
 const AuthContext = createContext(null);
-const GUEST_KEY = 'kalima:guest';
 
 // المستخدم المحفوظ على الجهاز (من جلسة supabase-js في localStorage). نقرؤه فوراً بلا شبكة.
 // يُستعمل لأمرين: (1) نفتح التطبيق مباشرة من النسخة المحلية دون انتظار المصادقة، (2) بلا إنترنت وبجلسة منتهية يبقى التطبيق يعمل.
@@ -25,22 +23,6 @@ export function AuthProvider({ children }) {
   const [offlineUser, setOfflineUser] = useState(() => (supabase ? storedUser() : null));
   const [authReady, setAuthReady] = useState(false); // انتهى getSession فعلاً (يُستعمل لعرض «غير متصل» بدقة)
   const [recovery, setRecovery] = useState(startedAsRecovery); // يفتح شاشة «كلمة مرور جديدة»
-  const [guest, setGuest] = useState(() => {
-    try {
-      return localStorage.getItem(GUEST_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
-
-  const setGuestMode = useCallback((on) => {
-    setGuest(on);
-    try {
-      if (on) localStorage.setItem(GUEST_KEY, '1');
-      else localStorage.removeItem(GUEST_KEY);
-    } catch {}
-  }, []);
-
   useEffect(() => {
     if (!supabase) {
       setSession(null);
@@ -80,7 +62,6 @@ export function AuthProvider({ children }) {
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
       if (s) {
         setOfflineUser(null);
-        setGuestMode(false); // سجّل دخوله: انتهى وضع الزائر
       }
       setSession(s);
     });
@@ -89,22 +70,20 @@ export function AuthProvider({ children }) {
       clearTimeout(cap);
       data.subscription.unsubscribe();
     };
-  }, [setGuestMode]);
+  }, []);
 
   const signIn = useCallback((email, password) => supabase.auth.signInWithPassword({ email, password }), []);
-  const signUp = useCallback((email, password) => supabase.auth.signUp({ email, password }), []);
   // يرسل رابط استعادة كلمة المرور إلى البريد (لا يكشف إن كان البريد مسجّلاً أم لا)
   const requestReset = useCallback(
     (email) => supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }),
     []
   );
-  // التحقق برمز البريد داخل التطبيق. type: 'signup' (تأكيد الحساب) أو 'recovery' (كلمة مرور جديدة)
-  const verifyCode = useCallback(async (email, token, type) => {
-    const r = await supabase.auth.verifyOtp({ email, token, type });
-    if (!r.error && type === 'recovery') setRecovery(true);
+  // التحقق برمز البريد لاستعادة كلمة المرور
+  const verifyCode = useCallback(async (email, token) => {
+    const r = await supabase.auth.verifyOtp({ email, token, type: 'recovery' });
+    if (!r.error) setRecovery(true);
     return r;
   }, []);
-  const resendSignup = useCallback((email) => supabase.auth.resend({ type: 'signup', email }), []);
   const updatePassword = useCallback(async (password) => {
     const r = await supabase.auth.updateUser({ password });
     if (!r.error) setRecovery(false);
@@ -132,92 +111,52 @@ export function AuthProvider({ children }) {
 
   const user = (session && session.user) || offlineUser || null;
 
-  // هل هذا الحساب معلم؟ (الصلاحية الفعلية يفرضها الخادم؛ هذا فقط لإظهار صفحة الإدارة)
+  // هل هذا الحساب مدير؟ (الصلاحية الفعلية يفرضها الخادم؛ هذا فقط لإظهار اللوحة)
   const uid = user && user.id;
-  // نتيجة التحقق مرتبطة بمعرّف الحساب نفسه، حتى لا تتسرب صلاحية حساب سابق ولا نُخرج المعلم قبل اكتمال التحقق
-  const [tinfo, setTinfo] = useState({ uid: null, value: false });
+  const [ainfo, setAinfo] = useState({ uid: null, value: false });
   useEffect(() => {
     if (!supabase || !uid) return;
     const key = 'kalima:teacher:' + uid;
     let cached = null;
     try {
-      cached = localStorage.getItem(key); // '1' معلم، '0' طالب، null غير معروف
+      cached = localStorage.getItem(key);
     } catch {}
     let alive = true;
-    let timer = 0;
-    // لا نعرف شيئاً عن الحساب: نفترض «طالب» دون تغيير نتيجة موجودة
-    const assumeStudent = () => setTinfo((t) => (t.uid === uid ? t : { uid, value: false }));
-    if (cached !== null) setTinfo({ uid, value: cached === '1' });
-    else if (navigator.onLine === false) assumeStudent();
-    else timer = setTimeout(assumeStudent, 2000); // نت ضعيف أو وهمي
-    // التحقق في الخلفية
-    supabase
-      .from('teachers')
-      .select('user_id')
-      .eq('user_id', uid)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (!alive) return;
-        clearTimeout(timer);
-        if (error) return assumeStudent();
-        setTinfo({ uid, value: !!data });
-        try {
-          localStorage.setItem(key, data ? '1' : '0');
-        } catch {}
-      });
+    if (cached === '1') setAinfo({ uid, value: true });
+    supabase.rpc('is_admin').then(({ data, error }) => {
+      if (!alive) return;
+      // خطأ شبكة: نبقي النتيجة المحفوظة
+      if (error) return setAinfo({ uid, value: cached === '1' });
+      setAinfo({ uid, value: data === true });
+      try {
+        localStorage.setItem(key, data === true ? '1' : '0');
+      } catch {}
+    });
     return () => {
       alive = false;
-      clearTimeout(timer);
     };
   }, [uid]);
-  const isTeacher = !!uid && tinfo.uid === uid && tinfo.value;
-  const teacherReady = !uid || tinfo.uid === uid;
+  const isAdmin = !!uid && ainfo.uid === uid && ainfo.value;
+  const ready = !uid || ainfo.uid === uid;
   const value = useMemo(
     () => ({
       configured: !!supabase,
       loading: session === undefined && !offlineUser,
       user,
-      isTeacher,
-      teacherReady,
-      guest: guest && !user,
-      enterGuest: () => setGuestMode(true),
-      leaveGuest: () => setGuestMode(false),
+      isAdmin,
+      ready,
       offline: authReady && !session && !!offlineUser,
       recovery,
       requestReset,
       verifyCode,
-      resendSignup,
       updatePassword,
       cancelRecovery,
       signIn,
-      signUp,
       signOut,
     }),
-    [session, authReady, user, isTeacher, teacherReady, guest, offlineUser, recovery, requestReset, verifyCode, resendSignup, updatePassword, cancelRecovery, signIn, signUp, signOut, setGuestMode]
+    [session, authReady, user, isAdmin, ready, offlineUser, recovery, requestReset, verifyCode, updatePassword, cancelRecovery, signIn, signOut]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export const useAuth = () => useContext(AuthContext);
-
-// معاينة المعلم لتطبيق الطالب: يرى من بداخله حالة «زائر» أو «طالب مسجّل» لا معلماً، ولا يستطيع تعديل الحساب الحقيقي.
-// kind = 'guest' | 'student' | 'all'. تسجيل الخروج يعني هنا الخروج من المعاينة.
-export function PreviewAuth({ kind, onExit, children }) {
-  const real = useContext(AuthContext);
-  const value = useMemo(
-    () => ({
-      ...real,
-      preview: kind,
-      isTeacher: false,
-      teacherReady: true,
-      user: kind !== 'guest' ? { id: PREVIEW_OWNER, email: 'معاينة طالب' } : null,
-      guest: kind === 'guest',
-      offline: false,
-      enterGuest() {},
-      leaveGuest() {},
-      signOut: async () => onExit(),
-    }),
-    [real, kind, onExit]
-  );
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}

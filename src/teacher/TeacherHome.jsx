@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import { useStore } from '../hooks/useStore.jsx';
-import { useLessons } from '../hooks/useLessons.jsx';
+import { listLessonsForAssign } from '../lib/assignmentsApi.js';
 import Hero, { HeroText, UiContext } from '../components/Hero.jsx';
 import { loadOverview } from '../lib/statsApi.js';
 import { listUsers } from '../lib/usersApi.js';
@@ -19,7 +19,10 @@ const Box = ({ label, value, c }) => (
 export default function TeacherHome() {
   const { v, go } = useContext(UiContext);
   const { S } = useStore();
-  const { lessons } = useLessons();
+  const [count, setCount] = useState(null); // عدد الدروس المنشورة، دون تنزيل محتواها
+  useEffect(() => {
+    listLessonsForAssign().then((r) => setCount((r || []).filter((l) => l.published).length)).catch(() => {});
+  }, []);
   const active = v === 'home';
   const [st, setSt] = useState({ ov: null, users: null, error: '', done: false });
   const [nRep, setNRep] = useState(0);
@@ -98,7 +101,7 @@ export default function TeacherHome() {
           <span className={'stc-pill ' + levelOf(100 - l.avg)}>{l.avg}%</span>
         </button>
       ))}
-      <p className="thm-n">{lessons.length} درساً منشوراً في هذا الصف</p>
+      <p className="thm-n">{count ?? '…'} درساً منشوراً</p>
     </div>
   );
 }

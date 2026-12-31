@@ -1,4 +1,3 @@
-import { isUpdateBlocked } from '../lib/update.js';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import PullRefresh from '../components/PullRefresh.jsx';
 import { useLessons } from '../hooks/useLessons.jsx';
@@ -96,7 +95,6 @@ export default function TeacherApp() {
   };
 
   const handleBack = () => {
-    if (isUpdateBlocked()) return true;
     if (v === 'home') return false;
     ui.goBack();
     return true;

@@ -31,27 +31,3 @@ export const setTabsSlot = (el) => {
   slot = el;
   subs.forEach((f) => f());
 };
-export const useTabsSlot = () =>
-  useSyncExternalStore(
-    (f) => {
-      subs.add(f);
-      return () => subs.delete(f);
-    },
-    () => slot
-  );
-
-// يتبع تغيّر الشرط (تدوير الجهاز أو تغيير حجم النافذة)
-export const useWideLayout = () =>
-  useSyncExternalStore(
-    (f) => {
-      const a = matchMedia('(min-width:900px)');
-      const b = matchMedia('(orientation:landscape) and (min-width:560px)');
-      a.addEventListener('change', f);
-      b.addEventListener('change', f);
-      return () => {
-        a.removeEventListener('change', f);
-        b.removeEventListener('change', f);
-      };
-    },
-    isWideLayout
-  );

@@ -11,7 +11,7 @@ const THEMES = [['', 'تلقائي'], ['light', 'فاتح'], ['dark', 'داكن'
 // «المزيد»: الملف الشخصي والإعدادات ومعاينة الطالب وتسجيل الخروج
 export default function TeacherMore() {
   const { user, offline, signOut } = useAuth();
-  const { S, patch, flush } = useStore();
+  const { S, patch } = useStore();
   const [leaving, setLeaving] = useState(false);
   const { v, go } = useContext(UiContext);
   const [nRep, setNRep] = useState(0);
@@ -71,7 +71,6 @@ export default function TeacherMore() {
           disabled={leaving}
           onClick={async () => {
             setLeaving(true);
-            await flush();
             await signOut();
           }}
         >

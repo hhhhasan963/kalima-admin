@@ -51,8 +51,7 @@ function SideHeader() {
 }
 
 export default function BottomNav({ selected, onGo, items = ITEMS }) {
-  const { S, patch, dueList } = useStore();
-  const n = dueList.length;
+  const { S, patch } = useStore();
   const dragging = useRef(false);
 
   // تطبيق العرض المحفوظ (أو الافتراضي) وإعادة تطبيقه عند تغيّر حجم النافذة
@@ -82,14 +81,11 @@ export default function BottomNav({ selected, onGo, items = ITEMS }) {
       <SideHeader />
       <div id="sbtabs" ref={setTabsSlot} />
       {items.map(([k, label]) => {
-        const badge = k === 'words';
         return (
           <button
             key={k}
             data-v={k}
             title={label}
-            data-n={badge ? (n > 9 ? '9+' : n) : undefined}
-            className={badge && n > 0 && !S.nb ? 'dot' : ''}
             aria-selected={selected === k}
             onClick={() => {
               onGo(k);

@@ -1,7 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import Hero, { HeroText, UiContext } from '../components/Hero.jsx';
-import { versionCode } from '../lib/versionCode.js';
-import { deleteVersion, listVersions, saveVersion, setFlags } from '../lib/versionsApi.js';
+import { deleteVersion, listVersions, saveVersion, setAllowed, setMandatory } from '../lib/versionsApi.js';
 import { formFrom, latestOf, nextName, validateForm, versionsError } from '../lib/versionsView.js';
 import { ago } from '../lib/usersView.js';
 
@@ -13,7 +12,7 @@ export default function VersionsView() {
   const [err, setErr] = useState('');
   const [form, setForm] = useState(() => formFrom(null));
   const [editing, setEditing] = useState(false);
-  const [sure, setSure] = useState(''); // إجراء ينتظر تأكيداً: 'flag:<code>:<ما هو>'
+  const [sure, setSure] = useState(''); // إجراء ينتظر تأكيداً: '<code>:<ما هو>'
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -31,7 +30,6 @@ export default function VersionsView() {
   }, [active]);
 
   const latest = list ? latestOf(list) : null;
-  const mine = versionCode();
 
   const startAdd = () => {
     const f = formFrom(null);
@@ -61,13 +59,13 @@ export default function VersionsView() {
     setBusy(false);
   };
 
-  const flag = async (ver, key, flags) => {
+  const flag = async (ver, key, action) => {
     const id = `${ver.code}:${key}`;
     if (sure !== id) return setSure(id); // الضغطة الأولى تطلب التأكيد
     setSure('');
     setBusy(true);
     try {
-      await setFlags(ver.code, flags);
+      await action();
       await load();
     } catch (e) {
       setMsg(versionsError(e));
@@ -95,13 +93,13 @@ export default function VersionsView() {
   return (
     <div id="vrs" className="vw">
       <Hero title="إدارة الإصدارات" sig="versions">
-        <HeroText badge="للمعلمين" title="إدارة الإصدارات" sub="التحديث الاختياري والإجباري وحظر النسخ" />
+        <HeroText badge="للمدير" title="إدارة الإصدارات" sub="التحديث الاختياري والإجباري وحظر النسخ" />
       </Hero>
 
       <div className="card">
         <b>إصدارات تطبيق كلمة</b>
         <small className="nbx-h">
-          الأحدث الآن: {latest ? <span dir="ltr">{latest.name}</span> : 'لا يوجد'}. «إجباري» يمنع كل نسخة أقدم من الأحدث، و«حظر» يمنع نسخة بعينها، وكلاهما يسري فوراً على من يفتح التطبيق.
+          الأحدث الآن: {latest ? <span dir="ltr">{latest.name}</span> : 'لا يوجد'}. «إجباري» يمنع كل نسخة أقدم من ذلك الإصدار (للطلاب أو المعلمين)، و«حجب» يمنع النسخة نفسها عن الجميع.
         </small>
       </div>
 
@@ -117,7 +115,7 @@ export default function VersionsView() {
           <input dir="ltr" placeholder="V0.50" maxLength={8} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} aria-label="اسم الإصدار" />
           {form.links.map((l, i) => (
             <div key={i} className="vrs-link">
-              <input placeholder={i ? 'عنوان الرابط الثاني' : 'تنزيل مباشر'} maxLength={40} value={l.title} onChange={(e) => setLink(i, 'title', e.target.value)} aria-label={'عنوان الرابط ' + (i + 1)} />
+              <input placeholder={i ? 'عنوان الرابط ' + (i + 1) : 'تنزيل مباشر'} maxLength={40} value={l.title} onChange={(e) => setLink(i, 'title', e.target.value)} aria-label={'عنوان الرابط ' + (i + 1)} />
               <input dir="ltr" placeholder="https://..." value={l.url} onChange={(e) => setLink(i, 'url', e.target.value)} aria-label={'الرابط ' + (i + 1)} />
             </div>
           ))}
@@ -138,21 +136,23 @@ export default function VersionsView() {
               <div className="vrs-h">
                 <b dir="ltr">{ver.name}</b>
                 {isLatest && <span className="nf-st">الأحدث</span>}
-                {isLatest && ver.mandatory && <span className="nf-st failed">إجباري</span>}
-                {!ver.allowed && <span className="nf-st failed">محظور</span>}
-                {ver.code === mine && <span className="nf-st scheduled">نسختك</span>}
+                {ver.mandatory_students && <span className="nf-st failed">إجباري للطلاب</span>}
+                {ver.mandatory_teachers && <span className="nf-st failed">إجباري للمعلمين</span>}
+                {!ver.allowed && <span className="nf-st failed">محجوب</span>}
               </div>
               <small className="nbx-h">{n ? `${n} رابط تنزيل` : 'بلا رابط تنزيل'} · أُضيف {ago(ver.created_at)}</small>
               {ver.notes && <p className="vrs-notes">{ver.notes}</p>}
               <div className="nbx-btns">
                 <button type="button" className="btn" onClick={() => startEdit(ver)}>تعديل</button>
-                {isLatest && (
-                  <button type="button" className={'btn' + (sure === `${ver.code}:man` ? ' del' : '')} disabled={busy} onClick={() => flag(ver, 'man', { mandatory: !ver.mandatory })}>
-                    {sure === `${ver.code}:man` ? 'تأكيد' : ver.mandatory ? 'إلغاء الإجباري' : 'جعله إجبارياً'}
+                {[['students', 'mandatory_students', 'الطلاب'], ['teachers', 'mandatory_teachers', 'المعلمين']].map(([key, field, who]) => (
+                  <button key={key} type="button" className={'btn' + (sure === `${ver.code}:${key}` ? ' del' : '')} disabled={busy || (!n && !ver[field])} title={n ? undefined : 'أضف رابط تنزيل أولاً'} onClick={() => flag(ver, key, () => setMandatory(ver.code, { [key]: !ver[field] }))}>
+                    {sure === `${ver.code}:${key}`
+                      ? ver[field] ? `تأكيد إلغاء الإلزام عن ${who}` : `تأكيد: يُمنع ${who} على نسخة أقدم`
+                      : `إجباري ${key === 'students' ? 'للطلاب' : 'للمعلمين'}: ${ver[field] ? 'نعم' : 'لا'}`}
                   </button>
-                )}
-                <button type="button" className={'btn' + (sure === `${ver.code}:blk` ? ' del' : '')} disabled={busy} onClick={() => flag(ver, 'blk', { allowed: !ver.allowed })}>
-                  {sure === `${ver.code}:blk` ? (ver.code === mine && ver.allowed ? 'تأكيد (هذه نسختك!)' : 'تأكيد') : ver.allowed ? 'حظر' : 'إلغاء الحظر'}
+                ))}
+                <button type="button" className={'btn' + (sure === `${ver.code}:blk` ? ' del' : '')} disabled={busy} onClick={() => flag(ver, 'blk', () => setAllowed(ver.code, !ver.allowed))}>
+                  {sure === `${ver.code}:blk` ? (ver.allowed ? 'تأكيد: تُمنع النسخة عن الجميع' : 'تأكيد') : ver.allowed ? 'حجب' : 'إلغاء الحجب'}
                 </button>
                 {ver.allowed && (
                   <button type="button" className={'btn' + (sure === `${ver.code}:del` ? ' del' : '')} disabled={busy} onClick={() => remove(ver)}>

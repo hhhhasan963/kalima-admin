@@ -6,9 +6,6 @@ import { isWideLayout, setHeroState } from '../lib/heroBus.js';
 // يوفّر لبطاقات العنوان: زر الرجوع والوضع المظلم والمسار الحالي
 export const UiContext = createContext({ goBack() {}, go() {}, leaveGuard: null, dark: false, toggleTheme() {}, v: 'home', nav: 0 });
 
-// اسم الدرس الطويل يظهر كـ "Unit N" عندما تتصغّر البطاقة
-export const shortT = (t, label) => (t.length > 20 ? label : t);
-
 export function HeroText({ badge, title, sub, meta }) {
   return (
     <>

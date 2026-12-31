@@ -32,7 +32,7 @@ function arabicError(err) {
 }
 
 export default function AuthScreen() {
-  const { signIn, signUp, requestReset, verifyCode, resendSignup } = useAuth();
+  const { signIn, requestReset, verifyCode } = useAuth();
   const [mode, setMode] = useState('login'); // login | signup | forgot
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -41,8 +41,6 @@ export default function AuthScreen() {
   const [sent, setSent] = useState(false); // تم إرسال رسالة (تأكيد البريد أو استعادة كلمة المرور)
   const [code, setCode] = useState('');
   const [note, setNote] = useState('');
-
-  const isSignup = mode === 'signup';
   const isForgot = mode === 'forgot';
   const validMail = /^\S+@\S+\.\S+$/.test(email.trim());
   const valid = validMail && (isForgot || password.length >= 6);
@@ -58,25 +56,9 @@ export default function AuthScreen() {
         const { error: err } = await requestReset(mail);
         if (err) throw err;
         setSent(true);
-      } else if (isSignup) {
-        const { data, error: err } = await signUp(mail, password);
-        if (err) throw err;
-        // Supabase يعيد مستخدماً بلا هوية عندما يكون البريد مسجلاً سابقاً
-        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-          setError('هذا البريد مسجّل مسبقاً. جرّب تسجيل الدخول.');
-        } else if (!data.session) {
-          setSent(true); // التأكيد بالبريد مفعّل
-        }
-        // وإلا: دخل مباشرة، وستنتقل الشاشة تلقائياً
       } else {
         const { error: err } = await signIn(mail, password);
-        if (err && err.code === 'email_not_confirmed') {
-          // حساب لم يُؤكَّد: نرسل رمزاً جديداً ونفتح شاشة إدخاله
-          const r = await resendSignup(mail);
-          if (r.error) throw r.error;
-          setMode('signup');
-          setSent(true);
-        } else if (err) throw err;
+        if (err) throw err;
       }
     } catch (err) {
       setError(arabicError(err));
@@ -92,7 +74,7 @@ export default function AuthScreen() {
     setError('');
     setNote('');
     try {
-      const { error: err } = await verifyCode(email.trim(), code, isForgot ? 'recovery' : 'signup');
+      const { error: err } = await verifyCode(email.trim(), code);
       if (err) throw err; // عند النجاح تنتقل الشاشة تلقائياً
     } catch (err) {
       setError(arabicError(err));
@@ -106,7 +88,7 @@ export default function AuthScreen() {
     setError('');
     setNote('');
     try {
-      const { error: err } = await (isForgot ? requestReset(email.trim()) : resendSignup(email.trim()));
+      const { error: err } = await requestReset(email.trim());
       if (err) throw err;
       setNote('أرسلنا رسالة جديدة.');
     } catch (err) {
@@ -189,7 +171,7 @@ export default function AuthScreen() {
                 <input
                   type="password"
                   dir={password ? 'ltr' : 'rtl'}
-                  autoComplete={isSignup ? 'new-password' : 'current-password'}
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="6 أحرف على الأقل"
@@ -200,7 +182,7 @@ export default function AuthScreen() {
             {error && <p className="auth-err" role="alert">{error}</p>}
 
             <button className="cb" type="submit" disabled={!valid || busy}>
-              {busy ? 'لحظة…' : isForgot ? 'أرسل رمز الاستعادة' : isSignup ? 'إنشاء الحساب' : 'تسجيل الدخول'}
+              {busy ? 'لحظة…' : isForgot ? 'أرسل رمز الاستعادة' : 'تسجيل الدخول'}
             </button>
             {mode === 'login' && (
               <button type="button" className="auth-link" id="forgot" onClick={() => switchMode('forgot')}>

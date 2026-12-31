@@ -20,8 +20,6 @@ const FILE_NAME_RE = /^G(\d{1,2})(?:-([A-Z]{3,20}))?-([A-Z]{2,4})-U(\d{1,2})([FS
 const LESSON_TYPES = ['u', 'f', 's', 'r'];
 const TYPE_RANK = { u: 0, f: 1, s: 2, r: 3 };
 export const TYPE_NAMES = { u: 'درس الوحدة', f: 'Focus on', s: 'Stories Around the World', r: 'مراجعة / اختبار تقدّم' };
-export const LESSON_KINDS = ['unit', 'focus', 'stories', 'review', 'test'];
-
 const isStr = (x) => typeof x === 'string' && x.trim().length > 0;
 
 // معرّف الدرس (g9-sb-6 · g9-sb-6f · g9-sb-6r) ← رقم الوحدة والنوع
@@ -41,11 +39,6 @@ export function lessonKey(o) {
   return { unitNo: 0, type: hasType ? x.type : 'u' };
 }
 export const lessonTypeOf = (o) => lessonKey(o).type;
-export const lessonKindOf = (o) => {
-  const t = lessonTypeOf(o);
-  return t === 'u' ? 'unit' : t === 'f' ? 'focus' : t === 's' ? 'stories' : String((o && (o.book || o.bookCode)) || '').toLowerCase().endsWith('wb') ? 'test' : 'review';
-};
-
 // ترتيب الدروس: الكتاب ← رقم الوحدة ← النوع (u ثم f ثم s ثم r)
 export function compareLessons(a, b) {
   const ka = lessonKey(a);
@@ -56,20 +49,6 @@ export function compareLessons(a, b) {
     TYPE_RANK[ka.type] - TYPE_RANK[kb.type] ||
     String(a.id || '').localeCompare(String(b.id || ''))
   );
-}
-
-// العنوان والرمز الافتراضيان إن لم تقدّمهما القاعدة. n = ترتيب المراجعة داخل الكتاب (R1, R2 / P1, P2)
-export function defaultLabel(type, book, unitNo) {
-  if (type === 'f') return 'Focus on';
-  if (type === 's') return 'Stories Around the World';
-  if (type === 'r') return String(book || '').toLowerCase().endsWith('wb') ? 'Progress Test' : 'Review';
-  return 'Unit ' + unitNo;
-}
-export function defaultShort(type, book, unitNo, n) {
-  if (type === 'f') return 'F' + unitNo;
-  if (type === 's') return 'S' + unitNo;
-  if (type === 'r') return (String(book || '').toLowerCase().endsWith('wb') ? 'P' : 'R') + (n || unitNo);
-  return String(unitNo);
 }
 
 // معرّف الدرس في القاعدة (نفس قاعدة الدالتين import_lesson و teacher_import_lesson: معرّف الصف ثم الكتاب ثم الوحدة)
@@ -245,11 +224,6 @@ export const ACCESS_TYPES = [
 //   الإنكليزية بلا فرع: g9 · غير ذلك (فرع أو مادة أخرى): english-g11-science
 export const gradeIdOf = (grade, stream, subject = 'english') =>
   subject === 'english' && !stream ? `g${grade}` : `${subject}-g${grade}` + (stream ? '-' + stream : '');
-// رقم الصف من معرّفه: g9 ← 9 · english-g11-science ← 11 · g11-science ← 11
-export const gradeNumberOf = (id) => {
-  const m = String(id).match(/(?:^|-)g(\d+)/);
-  return m ? m[1] : String(id);
-};
 export const bookIdOf = (gradeId, code) => `${gradeId}-${String(code || '').toLowerCase()}`;
 
 // نموذج «إضافة صف». يرجع قائمة أخطاء (فارغة = سليم)

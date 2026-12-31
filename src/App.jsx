@@ -2,7 +2,6 @@ import { AuthProvider, useAuth } from './hooks/useAuth.jsx';
 import { StoreProvider } from './hooks/useStore.jsx';
 import { LessonsProvider } from './hooks/useLessons.jsx';
 import { FxProvider } from './hooks/useFx.jsx';
-import { ModeProvider } from './hooks/useMode.jsx';
 import AuthScreen from './components/AuthScreen.jsx';
 import ResetPasswordScreen from './components/ResetPasswordScreen.jsx';
 import TeacherApp from './teacher/TeacherApp.jsx';
@@ -13,12 +12,12 @@ const Msg = ({ children }) => (
 
 // لوحة التحكم: تسجيل دخول المدير فقط. الصلاحية الفعلية يفرضها الخادم.
 function Gate() {
-  const { configured, loading, user, recovery, teacherReady, isTeacher, signOut } = useAuth();
-  if (loading || (user && !teacherReady)) return <Msg>جارٍ التحميل…</Msg>;
+  const { configured, loading, user, recovery, ready, isAdmin, signOut } = useAuth();
+  if (loading || (user && !ready)) return <Msg>جارٍ التحميل…</Msg>;
   if (!configured) return <Msg>خطأ في إعداد التطبيق: لا يوجد اتصال بالخادم.</Msg>;
   if (recovery) return <ResetPasswordScreen />;
   if (!user) return <AuthScreen />;
-  if (!isTeacher)
+  if (!isAdmin)
     return (
       <Msg>
         <p>هذا الحساب لا يملك صلاحية الإدارة، أو تعذّر التحقق منها.</p>
@@ -26,9 +25,8 @@ function Gate() {
       </Msg>
     );
   return (
-    // userId فارغ: اللوحة لا تكتب تقدّم طالب في الخادم
-    <StoreProvider userId={null}>
-      <LessonsProvider audience="user">
+    <StoreProvider>
+      <LessonsProvider>
         <FxProvider>
             <TeacherApp />
         </FxProvider>
@@ -40,9 +38,7 @@ function Gate() {
 export default function App() {
   return (
     <AuthProvider>
-      <ModeProvider>
-        <Gate />
-      </ModeProvider>
+      <Gate />
     </AuthProvider>
   );
 }
