@@ -22,7 +22,7 @@ export default function TeacherMore() {
   return (
     <div id="tmv" className="vw">
       <Hero title="المزيد" sig="tmore">
-        <HeroText badge="وضع المعلم" title="الملف الشخصي" sub="الحساب والإعدادات" />
+        <HeroText badge="وضع المدير" title="الملف الشخصي" sub="الحساب والإعدادات" />
       </Hero>
 
       <div className="card pf">

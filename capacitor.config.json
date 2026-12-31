@@ -24,10 +24,6 @@
         "sound",
         "alert"
       ]
-    },
-    "LocalNotifications": {
-      "smallIcon": "ic_stat_notify",
-      "iconColor": "#1F4D45"
     }
   }
 }

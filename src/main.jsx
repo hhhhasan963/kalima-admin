@@ -8,7 +8,6 @@ import './auth.css';
 import './editor.css';
 import './design.css';
 import './extras.css';
-import './privacy.css';
 import { initNative } from './lib/native.js';
 
 createRoot(document.getElementById('root')).render(

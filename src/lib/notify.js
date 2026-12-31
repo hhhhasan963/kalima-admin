@@ -1,8 +1,7 @@
-// التذكير اليومي (إشعار محلي) وإشعارات المعلم (Firebase). كلاهما داخل تطبيق أندرويد فقط.
+// إشعارات المعلم (Firebase). داخل تطبيق أندرويد فقط.
 import { Capacitor } from '@capacitor/core';
 import { supabase } from './supabase.js';
 import { CATS, channelId } from './pushCats.js';
-import { REMINDER_IDS, reminderPlan } from './reminderPlan.js';
 
 export const isNativeApp = Capacitor.isNativePlatform();
 // لا يُفعَّل إلا بعد إضافة google-services.json: استدعاء register بدونه يُغلق التطبيق
@@ -15,57 +14,14 @@ export async function ensureChannels() {
   if (!isNativeApp) return false;
   if (channelsOk !== null) return channelsOk;
   try {
-    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    const { PushNotifications } = await import('@capacitor/push-notifications');
     for (const c of CATS)
-      await LocalNotifications.createChannel({ id: channelId(c.id), name: c.label, description: c.hint, importance: c.importance, visibility: 1, vibration: true });
+      await PushNotifications.createChannel({ id: channelId(c.id), name: c.label, description: c.hint, importance: c.importance, visibility: 1, vibration: true });
     channelsOk = true;
   } catch {
     channelsOk = false;
   }
   return channelsOk;
-}
-
-// يفتح شاشة إشعارات التطبيق في إعدادات الهاتف (الصوت والقنوات والإيقاف). يُرجع false إن تعذّر
-export async function openPhoneNotificationSettings() {
-  if (!isNativeApp) return false;
-  try {
-    const { NativeSettings, AndroidSettings } = await import('capacitor-native-settings');
-    await NativeSettings.openAndroid({ option: AndroidSettings.AppNotification });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export async function askReminderPermission() {
-  const { LocalNotifications } = await import('@capacitor/local-notifications');
-  return (await LocalNotifications.requestPermissions()).display === 'granted';
-}
-
-const ids = () => REMINDER_IDS.map((id) => ({ id }));
-
-// يجدول التذكيرات (أسبوع ثم تباعد)، ويتخطى اليوم إن تحقق هدفه. يُعاد عند كل تغيير
-export async function scheduleReminders({ on, time, doneToday }) {
-  if (!isNativeApp) return;
-  const { LocalNotifications } = await import('@capacitor/local-notifications');
-  await LocalNotifications.cancel({ notifications: ids() });
-  const channel = (await ensureChannels()) ? { channelId: channelId('reminder') } : {};
-  if (!on || (await LocalNotifications.checkPermissions()).display !== 'granted') return;
-  const notifications = reminderPlan({ time, doneToday }).map((r) => ({
-    id: r.id,
-    title: r.late ? 'اشتقنا لك 👋' : 'كلمة 🔥',
-    body: r.late ? 'درس قصير يكفي للعودة. نحن بانتظارك!' : 'لم تحقق هدف اليوم بعد. دقائق قليلة تحافظ على سلسلتك!',
-    schedule: { at: r.at, allowWhileIdle: true },
-    ...channel,
-  }));
-  if (notifications.length) await LocalNotifications.schedule({ notifications });
-}
-
-// عند تسجيل الخروج: لا يستمر التذكير بعد خروج صاحب الحساب
-export async function cancelReminders() {
-  if (!isNativeApp) return;
-  const { LocalNotifications } = await import('@capacitor/local-notifications');
-  await LocalNotifications.cancel({ notifications: ids() });
 }
 
 let token = null;

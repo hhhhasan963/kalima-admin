@@ -10,9 +10,6 @@
 .auth-card label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin:0 0 12px}
 .auth-card input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:16px/1.4 inherit;font-family:inherit;text-align:left}
 .auth-card input:focus{outline:2px solid var(--ok);outline-offset:1px;border-color:var(--ok)}
-.auth-tabs{display:flex;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin:0 0 16px}
-.auth-tabs button{flex:1;border:0;border-radius:9px;padding:8px;background:none;color:var(--mut);font:700 15px inherit;font-family:inherit;cursor:pointer}
-.auth-tabs button[aria-selected=true]{background:var(--board);color:#fff}
 .auth-err{background:#d9482b1f;border:1px solid var(--bad);color:var(--bad)!important;border-radius:10px;padding:8px 12px;font-weight:600}
 .auth-note{margin:12px 0 0!important;font-size:13px!important;text-align:center}
 .splash{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:16px}
@@ -22,22 +19,6 @@
 .acct small{display:block;color:var(--mut);font-size:13px;line-height:1.6;margin-top:2px}
 .acct .btn{flex:none}
 /* وضع الزائر */
-.auth-guest{display:block;width:100%;margin-top:14px;padding:12px;border:1px dashed var(--line);border-radius:14px;background:none;color:var(--ink);font:700 16px inherit;font-family:inherit;cursor:pointer}
-.auth-guest small{display:block;color:var(--mut);font-weight:400;font-size:13px}
-.auth-guest:hover{border-color:var(--ok)}
-.guestbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.guestbar b{display:block}
-.guestbar .mu{display:block;font-size:14px;line-height:1.7}
-.guestbar .btn{flex:none}
-.un.lock{opacity:.62}
-.un.lock .n{background:var(--line);color:var(--mut)}
-.un.lock .go{color:var(--mut)}
-.lockbg{position:fixed;inset:0;z-index:80;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px}
-.lockbox{width:100%;max-width:360px;text-align:center;margin:0}
-.lockbox .lockico{font-size:40px;line-height:1.2}
-.lockbox h2{margin:4px 0 6px;font-size:20px}
-.lockbox p{margin:0 0 14px;font-size:15px;line-height:1.8;color:var(--mut)}
-.lockbox .gh{margin-top:6px}
 /* صفحة المعلم */
 body[data-v=teach] #tcv,body[data-v=upload] #upv{display:block}
 .trow{margin-bottom:10px}

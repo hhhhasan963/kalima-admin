@@ -9,12 +9,11 @@ html,body{overflow-anchor:none}
 html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body,button,input,textarea,select{font-family:var(--font)}
 body{overscroll-behavior-y:none;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-button,.un,.opt,.flip,.chip,#bn button,.sw{touch-action:manipulation;-webkit-user-select:none;user-select:none}
-:focus-visible{outline:3px solid #1f8a5b;outline-offset:2px;border-radius:8px}
+button,.opt,.chip,#bn button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 [data-theme="dark"] :focus-visible{outline-color:var(--chalk)}
-.btn:active,.un:active,.opt:active,.chip:active,.x:active,.flip:active{transform:scale(.97)}
+.btn:active,.opt:active,.chip:active,.x:active{transform:scale(.97)}
 .chip,.x{min-width:40px;min-height:40px}
-.opt,.un,.cb,.btn{min-height:44px}
+.opt,.cb,.btn{min-height:44px}
 .ico{margin-inline:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 .ico{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.2em;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;flex:none}

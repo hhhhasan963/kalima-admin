@@ -3,7 +3,6 @@ import { useAuth } from '../hooks/useAuth.jsx';
 import { authUrlError } from '../lib/supabase.js';
 import { APP_VERSION } from '../version.js';
 import logo from '../assets/logo.svg';
-import { PrivacyOverlay } from './PrivacyView.jsx';
 
 // رسائل الخطأ بالعربية
 function arabicError(err) {
@@ -33,9 +32,8 @@ function arabicError(err) {
 }
 
 export default function AuthScreen() {
-  const { signIn, signUp, enterGuest, requestReset, verifyCode, resendSignup } = useAuth();
+  const { signIn, signUp, requestReset, verifyCode, resendSignup } = useAuth();
   const [mode, setMode] = useState('login'); // login | signup | forgot
-  const [privacy, setPrivacy] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -171,16 +169,7 @@ export default function AuthScreen() {
                 <h2>نسيت كلمة المرور؟</h2>
                 <p>اكتب بريدك الإلكتروني وسنرسل لك رمزاً لاختيار كلمة مرور جديدة.</p>
               </>
-            ) : (
-              <div className="auth-tabs" role="tablist">
-                <button type="button" role="tab" aria-selected={!isSignup} onClick={() => switchMode('login')}>
-                  دخول
-                </button>
-                <button type="button" role="tab" aria-selected={isSignup} onClick={() => switchMode('signup')}>
-                  حساب جديد
-                </button>
-              </div>
-            )}
+            ) : null}
 
             <label>
               البريد الإلكتروني
@@ -223,26 +212,10 @@ export default function AuthScreen() {
                 رجوع لتسجيل الدخول
               </button>
             )}
-            {isSignup && <p className="auth-note">سيُنقل تقدّمك الحالي على هذا الجهاز إلى حسابك الجديد.</p>}
-            {isSignup && (
-              <p className="auth-note">
-                بإنشاء الحساب تؤكد اطلاعك على{' '}
-                <button type="button" className="auth-inline" onClick={() => setPrivacy(true)}>سياسة الخصوصية</button>.
-              </p>
-            )}
           </form>
         )}
-
-        {!sent && !isForgot && (
-          <button type="button" className="auth-guest" onClick={enterGuest}>
-            جرّب كزائر
-            <small>الدرس الأول فقط، بدون حساب</small>
-          </button>
-        )}
-        <button type="button" className="auth-link" onClick={() => setPrivacy(true)}>سياسة الخصوصية</button>
         <p className="auth-ver">الإصدار {APP_VERSION}</p>
       </div>
-      {privacy && <PrivacyOverlay onClose={() => setPrivacy(false)} />}
     </div>
   );
 }

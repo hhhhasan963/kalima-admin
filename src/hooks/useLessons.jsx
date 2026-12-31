@@ -1,6 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { BUNDLED, BUNDLED_CATALOG } from '../data/bundled.js';
-import { bundledLessonsFor } from '../lib/bundledLessons.js';
 import {
   canEnterGrade,
   readCatalogCache,
@@ -41,6 +39,16 @@ function wordsOf(lessons) {
   return d;
 }
 
+// قائمة الصفوف قبل وصول الكتالوج من الخادم
+const EMPTY_CATALOG = {
+  grades: [
+    { id: 'g7', title: 'الصف السابع', available: true, access: 'open', order: 7 },
+    { id: 'g8', title: 'الصف الثامن', available: true, access: 'open', order: 8 },
+    { id: 'g9', title: 'الصف التاسع', available: true, access: 'open', order: 9 },
+  ],
+  books: [],
+};
+
 function initial(audience, grade) {
   if (!grade) return { grade: null, lessons: [], source: 'none' };
   const c = readLessonsCache(grade, audience);
@@ -48,10 +56,10 @@ function initial(audience, grade) {
     const b = validateBundle({ lessons: c.lessons });
     if (b.lessons.some((l) => !l.locked)) return { grade, lessons: b.lessons, source: 'cache' };
   }
-  return { grade, lessons: bundledLessonsFor(BUNDLED, audience, grade), source: 'bundled' };
+  return { grade, lessons: [], source: 'none' };
 }
 
-const initialCatalog = () => (readCatalogCache() || {}).data || BUNDLED_CATALOG;
+const initialCatalog = () => (readCatalogCache() || {}).data || EMPTY_CATALOG;
 
 // مصدر المحتوى: الكتالوج (الصفوف/الكتب) + دروس الصف المختار.
 // النسخة المحفوظة تُعرض فوراً، وتُحدَّث من Supabase في الخلفية إن تغيّر المحتوى، ولها نسخة مضمّنة احتياطية.

@@ -3,20 +3,6 @@ import { Capacitor } from '@capacitor/core';
 
 export const isNative = Capacitor.isNativePlatform();
 
-// اهتزاز: 'ok' | 'bad' | 'win'
-export async function haptic(kind) {
-  if (isNative) {
-    try {
-      const { Haptics } = await import('@capacitor/haptics');
-      await Haptics.notification({ type: kind === 'bad' ? 'ERROR' : 'SUCCESS' });
-    } catch {}
-    return;
-  }
-  try {
-    navigator.vibrate && navigator.vibrate(kind === 'bad' ? [70, 40, 70] : kind === 'win' ? [35, 60, 35, 60, 110] : [30, 50, 30]);
-  } catch {}
-}
-
 // تهيئة الواجهة الأصلية عند الإقلاع.
 // شريط الحالة: على أندرويد 15+ تُرسم الصفحة تحته دائماً (edge-to-edge) ولا يعمل setBackgroundColor،
 // فلونه يأتي من CSS (:root::before بارتفاع --sat وبلون --sbc)، وأيقونات الشريط الفاتحة من إعداد SystemBars في capacitor.config.json.

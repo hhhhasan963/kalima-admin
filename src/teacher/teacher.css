@@ -15,14 +15,6 @@ body[data-v=notify] #nfv,body[data-v=versions] #vrs,body[data-v=reports] #rpv,bo
 :root{--tpv-bg:#fff7d6}
 :root[data-theme=dark]{--tpv-bg:#2a2814}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--tpv-bg:#2a2814}}
-.tpv{background:var(--tpv-bg);border:1.5px solid var(--chalk);display:block;margin:0 0 14px}
-.tpv-h{display:flex;align-items:center;gap:8px;font-size:17px;margin-bottom:4px}
-.tpv-h .ico{width:22px;height:22px}
-.tpv p{margin:0 0 6px;color:var(--mut)}
-.tpv ul{margin:0 0 12px;padding:0 18px 0 0;font-size:13.5px;line-height:1.8;color:var(--mut)}
-.tpv-b{display:flex;gap:10px;margin-bottom:8px}
-.tpv-b .btn{flex:1}
-.tpv small{display:block;color:var(--mut);font-size:12.5px}
 
 /* المستخدمون */
 .usr-q{width:100%;box-sizing:border-box;height:46px;margin:0 0 10px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit}

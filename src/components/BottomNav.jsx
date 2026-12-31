@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { useStore } from '../hooks/useStore.jsx';
-import { useFx } from '../hooks/useFx.jsx';
 import { useContext } from 'react';
 import { Icon, Ico } from './Icons.jsx';
 import { UiContext } from './Hero.jsx';
@@ -53,7 +52,6 @@ function SideHeader() {
 
 export default function BottomNav({ selected, onGo, items = ITEMS }) {
   const { S, patch, dueList } = useStore();
-  const { tick } = useFx();
   const n = dueList.length;
   const dragging = useRef(false);
 
@@ -94,7 +92,6 @@ export default function BottomNav({ selected, onGo, items = ITEMS }) {
             className={badge && n > 0 && !S.nb ? 'dot' : ''}
             aria-selected={selected === k}
             onClick={() => {
-              tick();
               onGo(k);
             }}
           >

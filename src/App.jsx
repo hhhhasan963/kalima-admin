@@ -2,7 +2,6 @@ import { AuthProvider, useAuth } from './hooks/useAuth.jsx';
 import { StoreProvider } from './hooks/useStore.jsx';
 import { LessonsProvider } from './hooks/useLessons.jsx';
 import { FxProvider } from './hooks/useFx.jsx';
-import { SpeechProvider } from './hooks/useSpeech.jsx';
 import { ModeProvider } from './hooks/useMode.jsx';
 import AuthScreen from './components/AuthScreen.jsx';
 import ResetPasswordScreen from './components/ResetPasswordScreen.jsx';
@@ -31,9 +30,7 @@ function Gate() {
     <StoreProvider userId={null}>
       <LessonsProvider audience="user">
         <FxProvider>
-          <SpeechProvider>
             <TeacherApp />
-          </SpeechProvider>
         </FxProvider>
       </LessonsProvider>
     </StoreProvider>
