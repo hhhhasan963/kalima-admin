@@ -16,6 +16,7 @@ import LessonEditor from '../components/LessonEditor.jsx';
 import TeacherHome from './TeacherHome.jsx';
 import UsersView from './UsersView.jsx';
 import NotifyView from './NotifyView.jsx';
+import TeachersView from './TeachersView.jsx';
 import VersionsView from './VersionsView.jsx';
 import ReportsView from './ReportsView.jsx';
 import AssignmentsView from './AssignmentsView.jsx';
@@ -103,7 +104,7 @@ export default function TeacherApp() {
   useBackButton(handleBack, () => toastRef.current('اضغط رجوع مرة أخرى للإغلاق'));
 
   const selected =
-    v === 'teach' || v === 'upload' || editId ? 'teach' : v === 'users' || studentId ? 'users' : v === 'notify' ? 'home' : v === 'stats' || statsId ? 'stats' : v === 'me' || v === 'versions' || v === 'reports' || v === 'assignments' ? 'me' : 'home';
+    v === 'teach' || v === 'upload' || editId ? 'teach' : v === 'users' || studentId ? 'users' : v === 'notify' ? 'home' : v === 'stats' || statsId ? 'stats' : v === 'me' || v === 'teachers' || v === 'versions' || v === 'reports' || v === 'assignments' ? 'me' : 'home';
 
   return (
     <UiContext.Provider value={ui}>
@@ -116,6 +117,7 @@ export default function TeacherApp() {
         {(visited('stats') || statsId) && <StatsView lessonId={statsId} />}
         {visited('upload') && <UploadLessonView />}
         {visited('me') && <TeacherMore />}
+        {visited('teachers') && <TeachersView />}
         {visited('versions') && <VersionsView />}
         {visited('reports') && <ReportsView />}
         {visited('assignments') && <AssignmentsView />}

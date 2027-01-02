@@ -3,7 +3,7 @@ body.tm{--board:#12302b}
 body.tm .hero2{background:radial-gradient(circle at 15% 0,#1e4a42 0,transparent 55%),radial-gradient(circle at 95% 100%,#173b34 0,transparent 50%),#12302b}
 
 /* إظهار صفحة المعلم الحالية (نفس نمط بقية الصفحات: .vw مخفية حتى يطابق data-v) */
-body[data-v=notify] #nfv,body[data-v=versions] #vrs,body[data-v=reports] #rpv,body[data-v=assignments] #asv,body[data-v=thome] #thm,body[data-v=users] #usv,body[data-v=student] #stu,body[data-v=me] #tmv{display:block}
+body[data-v=notify] #nfv,body[data-v=versions] #vrs,body[data-v=teachers] #tch,body[data-v=reports] #rpv,body[data-v=assignments] #asv,body[data-v=thome] #thm,body[data-v=users] #usv,body[data-v=student] #stu,body[data-v=me] #tmv{display:block}
 #tmv{max-width:760px}
 
 /* الرئيسية */
@@ -64,7 +64,7 @@ body[data-v=notify] #nfv,body[data-v=versions] #vrs,body[data-v=reports] #rpv,bo
 .stc-wk{white-space:normal;overflow-wrap:anywhere;text-align:start}
 
 /* إدارة الإصدارات */
-#vrs{max-width:760px}
+#vrs,#tch{max-width:760px}
 .vrs-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
 .vrs-item.off{opacity:.7}
 .vrs-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -86,3 +86,4 @@ body[data-v=notify] #nfv,body[data-v=versions] #vrs,body[data-v=reports] #rpv,bo
 .asv-row{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .nf-form select{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .nf-form label>select,.nf-form label>input[type=datetime-local]{width:100%;margin-top:4px}
+#tch .cm-f{display:block;margin:10px 0}

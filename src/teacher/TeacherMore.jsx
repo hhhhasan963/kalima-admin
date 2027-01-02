@@ -43,6 +43,11 @@ export default function TeacherMore() {
         </div>
       </div>
 
+      <button type="button" className="card nbx-set" id="ttch" onClick={() => go('teachers')}>
+        <span aria-hidden="true">👩‍🏫</span>
+        <b>المعلمون</b>
+        <span className="go">فتح ›</span>
+      </button>
       <button type="button" className="card nbx-set" id="tasg" onClick={() => go('assignments')}>
         <span aria-hidden="true">📝</span>
         <b>الواجبات</b>
