@@ -41,6 +41,10 @@ android {
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
+            // R8: حذف الكود والموارد غير المستعملة لتصغير APK
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         release {
             minifyEnabled false

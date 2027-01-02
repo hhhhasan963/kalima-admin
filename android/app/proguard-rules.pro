@@ -19,3 +19,11 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Capacitor يستدعي الإضافات بالانعكاس من جافاسكربت: لا نحذفها ولا نغيّر أسماءها
+-dontobfuscate
+-keepattributes *Annotation*
+-keep class com.getcapacitor.** { *; }
+-keep class com.capacitorjs.** { *; }
+-keep class com.kalima.app.** { *; }
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
