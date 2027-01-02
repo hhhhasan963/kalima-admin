@@ -17,6 +17,7 @@ import TeacherHome from './TeacherHome.jsx';
 import UsersView from './UsersView.jsx';
 import NotifyView from './NotifyView.jsx';
 import TeachersView from './TeachersView.jsx';
+import VersionPage from './VersionPage.jsx';
 import VersionsView from './VersionsView.jsx';
 import ReportsView from './ReportsView.jsx';
 import AssignmentsView from './AssignmentsView.jsx';
@@ -51,7 +52,8 @@ export default function TeacherApp() {
   const { reload } = useLessons();
   const [preset, setPreset] = useState(null); // رسالة جاهزة تنتقل من «المستخدمون» إلى «الإشعارات»
 
-  const m = /^(edit|stats|student)\/(.+)$/.exec(v);
+  const m = /^(edit|stats|student|version)\/(.+)$/.exec(v);
+  const verId = m && m[1] === 'version' ? m[2] : null;
   const editId = m && m[1] === 'edit' ? m[2] : null;
   const statsId = m && m[1] === 'stats' ? m[2] : null;
   const studentId = m && m[1] === 'student' ? m[2] : null;
@@ -67,8 +69,8 @@ export default function TeacherApp() {
     return () => document.body.classList.remove('tm');
   }, []);
   useEffect(() => {
-    document.body.dataset.v = editId ? 'edit' : statsId ? 'stats' : studentId ? 'student' : v === 'home' ? 'thome' : v;
-  }, [v, editId, statsId, studentId]);
+    document.body.dataset.v = editId ? 'edit' : statsId ? 'stats' : studentId ? 'student' : verId ? 'version' : v === 'home' ? 'thome' : v;
+  }, [v, editId, statsId, studentId, verId]);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [v, nav]);
@@ -104,7 +106,7 @@ export default function TeacherApp() {
   useBackButton(handleBack, () => toastRef.current('اضغط رجوع مرة أخرى للإغلاق'));
 
   const selected =
-    v === 'teach' || v === 'upload' || editId ? 'teach' : v === 'users' || studentId ? 'users' : v === 'notify' ? 'home' : v === 'stats' || statsId ? 'stats' : v === 'me' || v === 'teachers' || v === 'versions' || v === 'reports' || v === 'assignments' ? 'me' : 'home';
+    v === 'teach' || v === 'upload' || editId ? 'teach' : v === 'users' || studentId ? 'users' : v === 'notify' ? 'home' : v === 'stats' || statsId ? 'stats' : v === 'me' || v === 'teachers' || v === 'versions' || verId || v === 'reports' || v === 'assignments' ? 'me' : 'home';
 
   return (
     <UiContext.Provider value={ui}>
@@ -121,6 +123,7 @@ export default function TeacherApp() {
         {visited('versions') && <VersionsView />}
         {visited('reports') && <ReportsView />}
         {visited('assignments') && <AssignmentsView />}
+        {verId && <VersionPage key={verId} id={verId} />}
         {editId && <LessonEditor key={editId} id={editId} />}
         {studentId && <StudentView key={studentId} id={studentId} />}
         </Fragment>

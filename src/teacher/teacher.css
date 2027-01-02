@@ -3,7 +3,7 @@ body.tm{--board:#12302b}
 body.tm .hero2{background:radial-gradient(circle at 15% 0,#1e4a42 0,transparent 55%),radial-gradient(circle at 95% 100%,#173b34 0,transparent 50%),#12302b}
 
 /* إظهار صفحة المعلم الحالية (نفس نمط بقية الصفحات: .vw مخفية حتى يطابق data-v) */
-body[data-v=notify] #nfv,body[data-v=versions] #vrs,body[data-v=teachers] #tch,body[data-v=reports] #rpv,body[data-v=assignments] #asv,body[data-v=thome] #thm,body[data-v=users] #usv,body[data-v=student] #stu,body[data-v=me] #tmv{display:block}
+body[data-v=notify] #nfv,body[data-v=versions] #vrs,body[data-v=version] #vrd,body[data-v=teachers] #tch,body[data-v=reports] #rpv,body[data-v=assignments] #asv,body[data-v=thome] #thm,body[data-v=users] #usv,body[data-v=student] #stu,body[data-v=me] #tmv{display:block}
 #tmv{max-width:760px}
 
 /* الرئيسية */
@@ -64,7 +64,7 @@ body[data-v=notify] #nfv,body[data-v=versions] #vrs,body[data-v=teachers] #tch,b
 .stc-wk{white-space:normal;overflow-wrap:anywhere;text-align:start}
 
 /* إدارة الإصدارات */
-#vrs,#tch{max-width:760px}
+#vrs,#vrd,#tch{max-width:760px}
 .vrs-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
 .vrs-item.off{opacity:.7}
 .vrs-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -88,15 +88,12 @@ body[data-v=notify] #nfv,body[data-v=versions] #vrs,body[data-v=teachers] #tch,b
 .nf-form label>select,.nf-form label>input[type=datetime-local]{width:100%;margin-top:4px}
 #tch .cm-f{display:block;margin:10px 0}
 
-/* الإصدارات: بطاقات مطوية ونافذة التعديل */
+/* الإصدارات: بطاقات مطوية وصفحة التعديل */
 .vm-d summary{cursor:pointer;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:4px 0;font-weight:700}
 .vm-d summary::after{content:'▾';margin-inline-start:auto;opacity:.6}
 .vm-d[open]>summary::after{content:'▴'}
 .vm-d .nbx-h{display:block;margin-top:6px;overflow-wrap:anywhere}
-.vm-back{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:env(safe-area-inset-top,0px) 10px env(safe-area-inset-bottom,0px)}
-.vm{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;margin:0 0 10px}
-.vm .vrs-h{justify-content:space-between}
-.vm .vm-d{margin:10px 0}
+#vrd .vm-d{margin:10px 0}
 .vm-notes{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:15px}
 .vm-bar{display:flex;align-items:center;gap:10px;margin-top:8px}
 .vm-bar>span:first-child{width:64px}

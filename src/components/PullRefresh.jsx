@@ -11,8 +11,7 @@ export default function PullRefresh({ onRefresh }) {
     let y = null;
     let d = 0;
     const busy = () =>
-      !!document.querySelector('.vm-back') ||
-      /^(edit|upload|notify)/.test(document.body.dataset.v || '') ||
+      /^(edit|upload|notify|version$)/.test(document.body.dataset.v || '') ||
       [...document.querySelectorAll('textarea, input[type=url], input[type=number], input[type=email], input[type=datetime-local]')].some((e) => e.offsetParent);
     const start = (e) => {
       y = e.touches.length === 1 && window.scrollY <= 0 && !busy() ? e.touches[0].clientY : null;
