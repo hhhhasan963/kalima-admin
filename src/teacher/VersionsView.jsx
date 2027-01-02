@@ -1,169 +1,192 @@
 import { useContext, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Hero, { HeroText, UiContext } from '../components/Hero.jsx';
-import { deleteVersion, listVersions, saveVersion, setAllowed, setMandatory } from '../lib/versionsApi.js';
+import { deleteVersion, listVersions, saveVersion, setAllowed, setMandatory, versionStats } from '../lib/versionsApi.js';
 import { formFrom, latestOf, nextName, validateForm, versionsError } from '../lib/versionsView.js';
 import { ago } from '../lib/usersView.js';
 
-// إدارة إصدارات التطبيق (للمعلم): إضافة إصدار برابطه، وجعله إجبارياً، وحظر نسخة
+const Badges = ({ ver }) => (
+  <>
+    {ver.mandatory_students && <span className="nf-st failed">إجباري للطلاب</span>}
+    {ver.mandatory_teachers && <span className="nf-st failed">إجباري للمعلمين</span>}
+    {!ver.allowed && <span className="nf-st failed">محجوب</span>}
+  </>
+);
+
+// نافذة إضافة إصدار أو تعديله
+function VersionModal({ ver, suggested, onClose, reload }) {
+  const [form, setForm] = useState(() => {
+    const f = formFrom(ver);
+    if (!ver) f.name = suggested;
+    return f;
+  });
+  const [sure, setSure] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const hasLink = ver && Object.keys(ver.links || {}).length > 0;
+  const setLink = (i, k, val) => setForm((f) => ({ ...f, links: f.links.map((l, j) => (j === i ? { ...l, [k]: val } : l)) }));
+
+  const run = async (action, done) => {
+    setBusy(true);
+    setMsg('');
+    try {
+      await action();
+      await reload();
+      setMsg(done);
+    } catch (e) {
+      setMsg(versionsError(e));
+    }
+    setBusy(false);
+  };
+  const save = () => {
+    const errs = validateForm(form);
+    if (errs.length) return setMsg(errs[0]);
+    run(() => saveVersion(form), 'تم الحفظ.');
+  };
+  // الضغطة الأولى تطلب التأكيد
+  const act = (key, label, confirmText, action, { disabled, done = 'تم التنفيذ.', on } = {}) => (
+    <button
+      type="button"
+      className={'btn' + (sure === key ? ' del' : on ? ' p' : '')}
+      disabled={busy || disabled}
+      onClick={() => (sure === key ? (setSure(''), run(action, done)) : setSure(key))}
+    >
+      {sure === key ? confirmText : label}
+    </button>
+  );
+  const mand = (key, field, who) =>
+    act(key, `إجباري ${who}: ${ver[field] ? 'نعم' : 'لا'}`, ver[field] ? 'تأكيد إلغاء الإجباري' : 'تأكيد: تُمنع النسخ الأقدم', () => setMandatory(ver.code, { [key]: !ver[field] }), {
+      disabled: !hasLink && !ver[field],
+      on: ver[field],
+    });
+
+  // خارج الصفحة: حتى تثبت النافذة على الشاشة لا على أسفل القائمة
+  return createPortal(
+    <div className="vm-back" role="dialog" aria-modal="true" aria-label={ver ? 'تعديل الإصدار' : 'إصدار جديد'} onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="card vm">
+        <div className="vrs-h">
+          <b>{ver ? 'تعديل الإصدار' : 'إصدار جديد'}</b>
+          <button type="button" className="btn" onClick={onClose}>إغلاق</button>
+        </div>
+        <label className="cm-f">
+          رقم الإصدار
+          <input dir="ltr" placeholder="V0.80" maxLength={8} readOnly={!!ver} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        </label>
+        <details className="vm-d">
+          <summary>روابط التنزيل</summary>
+          {form.links.map((l, i) => (
+            <div key={i} className="cm-f">
+              <input placeholder={i ? 'عنوان الرابط ' + (i + 1) : 'تنزيل مباشر'} maxLength={40} value={l.title} onChange={(e) => setLink(i, 'title', e.target.value)} aria-label={'عنوان الرابط ' + (i + 1)} />
+              <input dir="ltr" placeholder="https://..." value={l.url} onChange={(e) => setLink(i, 'url', e.target.value)} aria-label={'الرابط ' + (i + 1)} />
+            </div>
+          ))}
+        </details>
+        <details className="vm-d">
+          <summary>التغييرات</summary>
+          <div className="cm-f">
+            <textarea className="vm-notes" rows={6} maxLength={2000} placeholder={'ما الجديد\n- ...'} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} aria-label="التغييرات" />
+          </div>
+        </details>
+        <div className="nbx-btns">
+          <button type="button" className="btn p" disabled={busy} onClick={save}>حفظ</button>
+        </div>
+
+        {ver && (
+          <>
+            <p className="sec">الخيارات (تُنفَّذ فوراً)</p>
+            {!hasLink && <small className="nbx-h">الإجباري معطّل: أضف رابط تنزيل واضغط «حفظ» أولاً.</small>}
+            <div className="nbx-btns">
+              {mand('students', 'mandatory_students', 'للطلاب')}
+              {mand('teachers', 'mandatory_teachers', 'للمعلمين')}
+              {act('blk', ver.allowed ? 'حجب' : 'إلغاء الحجب', ver.allowed ? 'تأكيد: تُمنع النسخة عن الجميع' : 'تأكيد إلغاء الحجب', () => setAllowed(ver.code, !ver.allowed))}
+              {ver.allowed && act('del', 'حذف', 'تأكيد الحذف', async () => { await deleteVersion(ver.code); onClose(); })}
+            </div>
+          </>
+        )}
+        {msg && <p className="vrs-notes" role="status">{msg}</p>}
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+// إدارة إصدارات التطبيق (للمدير)
 export default function VersionsView() {
   const { v } = useContext(UiContext);
   const active = v === 'versions';
   const [list, setList] = useState(null);
+  const [stats, setStats] = useState([]);
   const [err, setErr] = useState('');
-  const [form, setForm] = useState(() => formFrom(null));
-  const [editing, setEditing] = useState(false);
-  const [sure, setSure] = useState(''); // إجراء ينتظر تأكيداً: '<code>:<ما هو>'
-  const [msg, setMsg] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(null); // 'new' أو رقم الإصدار المعدَّل
 
   const load = () =>
-    listVersions()
-      .then((r) => {
+    Promise.all([listVersions(), versionStats().catch(() => [])])
+      .then(([r, s]) => {
         setList(r || []);
+        setStats(s || []);
         setErr('');
       })
       .catch((e) => setErr(versionsError(e)));
 
   useEffect(() => {
     if (active) load();
-    else setSure('');
+    else setOpen(null);
   }, [active]);
 
   const latest = list ? latestOf(list) : null;
-
-  const startAdd = () => {
-    const f = formFrom(null);
-    f.name = nextName(list || []);
-    setForm(f);
-    setEditing(true);
-    setMsg('');
-  };
-  const startEdit = (ver) => {
-    setForm(formFrom(ver));
-    setEditing(true);
-    setMsg('');
-  };
-
-  const save = async () => {
-    const errs = validateForm(form);
-    if (errs.length) return setMsg(errs[0]);
-    setBusy(true);
-    try {
-      await saveVersion(form);
-      setMsg('تم الحفظ.');
-      setEditing(false);
-      await load();
-    } catch (e) {
-      setMsg(versionsError(e));
-    }
-    setBusy(false);
-  };
-
-  const flag = async (ver, key, action) => {
-    const id = `${ver.code}:${key}`;
-    if (sure !== id) return setSure(id); // الضغطة الأولى تطلب التأكيد
-    setSure('');
-    setBusy(true);
-    try {
-      await action();
-      await load();
-    } catch (e) {
-      setMsg(versionsError(e));
-    }
-    setBusy(false);
-  };
-
-  const remove = async (ver) => {
-    const id = `${ver.code}:del`;
-    if (sure !== id) return setSure(id);
-    setSure('');
-    setBusy(true);
-    try {
-      await deleteVersion(ver.code);
-      setEditing(false);
-      await load();
-    } catch (e) {
-      setMsg(versionsError(e));
-    }
-    setBusy(false);
-  };
-
-  const setLink = (i, k, val) => setForm((f) => ({ ...f, links: f.links.map((l, j) => (j === i ? { ...l, [k]: val } : l)) }));
+  const countOf = (code) => (stats.find((s) => s.code === code) || {}).count || 0;
+  const max = Math.max(1, ...stats.map((s) => s.count));
+  const current = list && typeof open === 'number' ? list.find((x) => x.code === open) : null;
 
   return (
     <div id="vrs" className="vw">
       <Hero title="إدارة الإصدارات" sig="versions">
-        <HeroText badge="للمدير" title="إدارة الإصدارات" sub="التحديث الاختياري والإجباري وحظر النسخ" />
+        <HeroText badge="للمدير" title="إدارة الإصدارات" sub="الإصدارات وعدد الأجهزة" />
       </Hero>
-
-      <div className="card">
-        <b>إصدارات تطبيق كلمة</b>
-        <small className="nbx-h">
-          الأحدث الآن: {latest ? <span dir="ltr">{latest.name}</span> : 'لا يوجد'}. «إجباري» يمنع كل نسخة أقدم من ذلك الإصدار (للطلاب أو المعلمين)، و«حجب» يمنع النسخة نفسها عن الجميع.
-        </small>
-      </div>
 
       {err && <div className="card stc-err">{err}</div>}
       {!err && !list && <div className="card">جارٍ التحميل…</div>}
-
-      {!editing && (
-        <button type="button" className="btn p" onClick={startAdd} disabled={!list}>+ إصدار جديد</button>
-      )}
-
-      {editing && (
-        <div className="card nf-form">
-          <input dir="ltr" placeholder="V0.50" maxLength={8} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} aria-label="اسم الإصدار" />
-          {form.links.map((l, i) => (
-            <div key={i} className="vrs-link">
-              <input placeholder={i ? 'عنوان الرابط ' + (i + 1) : 'تنزيل مباشر'} maxLength={40} value={l.title} onChange={(e) => setLink(i, 'title', e.target.value)} aria-label={'عنوان الرابط ' + (i + 1)} />
-              <input dir="ltr" placeholder="https://..." value={l.url} onChange={(e) => setLink(i, 'url', e.target.value)} aria-label={'الرابط ' + (i + 1)} />
-            </div>
-          ))}
-          <textarea rows={4} maxLength={2000} placeholder={'ملاحظات ما الجديد\n- ...'} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} aria-label="ملاحظات" />
-          <small className="nbx-h">الرابط يجب أن يكون عاماً ثابتاً (مثل GitHub Releases) ويبدأ بـ https://. ويُفضَّل وضع SHA-256 للملف في الملاحظات.</small>
-          <button type="button" className="btn p" disabled={busy} onClick={save}>{busy ? 'لحظة…' : 'حفظ'}</button>
-          <button type="button" className="btn" onClick={() => setEditing(false)}>إلغاء</button>
-        </div>
-      )}
-      {msg && <p role="status">{msg}</p>}
-
-      <div className="vrs-list">
-        {(list || []).map((ver) => {
-          const isLatest = latest && ver.code === latest.code;
-          const n = Object.keys(ver.links || {}).length;
-          return (
-            <div key={ver.code} className={'card vrs-item' + (ver.allowed ? '' : ' off')}>
-              <div className="vrs-h">
-                <b dir="ltr">{ver.name}</b>
-                {isLatest && <span className="nf-st">الأحدث</span>}
-                {ver.mandatory_students && <span className="nf-st failed">إجباري للطلاب</span>}
-                {ver.mandatory_teachers && <span className="nf-st failed">إجباري للمعلمين</span>}
-                {!ver.allowed && <span className="nf-st failed">محجوب</span>}
+      {list && (
+        <>
+          <details className="card vm-d">
+            <summary>الأجهزة حسب الإصدار ({stats.reduce((a, s) => a + s.count, 0)})</summary>
+            {!stats.length && <small className="nbx-h">لا توجد بيانات بعد. تظهر عند استعمال التطبيق.</small>}
+            {stats.map((s) => (
+              <div key={s.code} className="vm-bar">
+                <span dir="ltr">{s.name}</span>
+                <i><u style={{ width: `${(s.count / max) * 100}%` }} /></i>
+                <span>{s.count}</span>
               </div>
-              <small className="nbx-h">{n ? `${n} رابط تنزيل` : 'بلا رابط تنزيل'} · أُضيف {ago(ver.created_at)}</small>
-              {ver.notes && <p className="vrs-notes">{ver.notes}</p>}
-              <div className="nbx-btns">
-                <button type="button" className="btn" onClick={() => startEdit(ver)}>تعديل</button>
-                {[['students', 'mandatory_students', 'الطلاب'], ['teachers', 'mandatory_teachers', 'المعلمين']].map(([key, field, who]) => (
-                  <button key={key} type="button" className={'btn' + (sure === `${ver.code}:${key}` ? ' del' : '')} disabled={busy || (!n && !ver[field])} title={n ? undefined : 'أضف رابط تنزيل أولاً'} onClick={() => flag(ver, key, () => setMandatory(ver.code, { [key]: !ver[field] }))}>
-                    {sure === `${ver.code}:${key}`
-                      ? ver[field] ? `تأكيد إلغاء الإلزام عن ${who}` : `تأكيد: يُمنع ${who} على نسخة أقدم`
-                      : `إجباري ${key === 'students' ? 'للطلاب' : 'للمعلمين'}: ${ver[field] ? 'نعم' : 'لا'}`}
-                  </button>
+            ))}
+          </details>
+          <div className="nbx-btns">
+            <button type="button" className="btn p" onClick={() => setOpen('new')}>إضافة إصدار</button>
+          </div>
+          {list.map((ver) => {
+            const n = Object.keys(ver.links || {}).length;
+            return (
+              <details key={ver.code} className={'card vm-d vrs-item' + (ver.allowed ? '' : ' off')}>
+                <summary>
+                  <b dir="ltr">{ver.name}</b>
+                  {latest && latest.code === ver.code && <span className="nf-st">الأحدث</span>}
+                  <Badges ver={ver} />
+                </summary>
+                <small className="nbx-h">{countOf(ver.code)} جهاز · {n ? `${n} رابط تنزيل` : 'بلا رابط تنزيل'} · أُضيف {ago(ver.created_at)}</small>
+                {Object.entries(ver.links || {}).map(([t, u]) => (
+                  <small key={t} className="nbx-h">{t}: <bdi dir="ltr">{u}</bdi></small>
                 ))}
-                <button type="button" className={'btn' + (sure === `${ver.code}:blk` ? ' del' : '')} disabled={busy} onClick={() => flag(ver, 'blk', () => setAllowed(ver.code, !ver.allowed))}>
-                  {sure === `${ver.code}:blk` ? (ver.allowed ? 'تأكيد: تُمنع النسخة عن الجميع' : 'تأكيد') : ver.allowed ? 'حجب' : 'إلغاء الحجب'}
-                </button>
-                {ver.allowed && (
-                  <button type="button" className={'btn' + (sure === `${ver.code}:del` ? ' del' : '')} disabled={busy} onClick={() => remove(ver)}>
-                    {sure === `${ver.code}:del` ? 'تأكيد الحذف' : 'حذف'}
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+                {ver.notes && <p className="vrs-notes">{ver.notes}</p>}
+                <div className="nbx-btns">
+                  <button type="button" className="btn" onClick={() => setOpen(ver.code)}>تعديل</button>
+                </div>
+              </details>
+            );
+          })}
+        </>
+      )}
+      {(open === 'new' || current) && (
+        <VersionModal key={open} ver={current} suggested={nextName(list || [])} onClose={() => setOpen(null)} reload={load} />
+      )}
     </div>
   );
 }

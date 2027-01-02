@@ -16,3 +16,4 @@ export const setAllowed = (code, allowed) => call('teacher_set_app_flags', { p_c
 export const setMandatory = (code, { students = null, teachers = null }) =>
   call('admin_set_version_mandatory', { p_code: code, p_students: students, p_teachers: teachers });
 export const deleteVersion = (code) => call('teacher_delete_app_version', { p_code: code });
+export const versionStats = () => call('admin_version_stats');

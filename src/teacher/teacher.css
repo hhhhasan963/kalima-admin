@@ -87,3 +87,18 @@ body[data-v=notify] #nfv,body[data-v=versions] #vrs,body[data-v=teachers] #tch,b
 .nf-form select{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .nf-form label>select,.nf-form label>input[type=datetime-local]{width:100%;margin-top:4px}
 #tch .cm-f{display:block;margin:10px 0}
+
+/* الإصدارات: بطاقات مطوية ونافذة التعديل */
+.vm-d summary{cursor:pointer;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:4px 0;font-weight:700}
+.vm-d summary::after{content:'▾';margin-inline-start:auto;opacity:.6}
+.vm-d[open]>summary::after{content:'▴'}
+.vm-d .nbx-h{display:block;margin-top:6px;overflow-wrap:anywhere}
+.vm-back{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:env(safe-area-inset-top,0px) 10px env(safe-area-inset-bottom,0px)}
+.vm{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;margin:0 0 10px}
+.vm .vrs-h{justify-content:space-between}
+.vm .vm-d{margin:10px 0}
+.vm-notes{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:15px}
+.vm-bar{display:flex;align-items:center;gap:10px;margin-top:8px}
+.vm-bar>span:first-child{width:64px}
+.vm-bar i{flex:1;height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.vm-bar u{display:block;height:100%;background:var(--ok)}
